@@ -458,10 +458,10 @@ module.exports = grammar({
         ),
 
         arguments: $ => seq(
-            field('argument',$.text),
+            field('argument',alias($._function_text, $.text)),
             repeat(seq(
                 ',',
-                field('argument',$.text),
+                field('argument',alias($._function_text, $.text)),
             ))
         ),
 
@@ -471,7 +471,7 @@ module.exports = grammar({
             token.immediate('('),
             field('function', 'shell'),
             optional(WS),
-            $._shell_command,
+            alias($._function_text, $.shell_command),
             ')'
         ),
         // }}}
@@ -574,6 +574,26 @@ module.exports = grammar({
                 alias('$$',$.escape),
                 alias('//',$.escape),
             ),
+        ),
+
+        _function_text: $ => text($,
+            choice(
+                noneOf(...['\\$', '\\(', '\\)', '\\n', '\\r', '\\']),
+                SPLIT
+            ),
+            choice(
+                $._variable,
+                $._function,
+                alias('$$',$.escape),
+                alias('//',$.escape),
+                $._parenthesized_text,
+            ),
+        ),
+
+        _parenthesized_text: $ => seq(
+            token(prec(-1, '(')),
+            optional($._function_text),
+            token(prec(-1, ')')),
         ),
         // }}}
 
